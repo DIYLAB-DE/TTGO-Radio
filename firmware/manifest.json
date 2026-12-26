@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "chip": "ESP32",
+  "flashSize": 16777216,
+  "version": "v26.12.26",
+  "source": "https://github.com/DIYLAB-DE/TTGO-Radio/tree/v26.12.26",
+  "files": [
+    {
+      "name": "bootloader.bin",
+      "path": "v26.12.26/bootloader.bin",
+      "address": 4096,
+      "size": 26128,
+      "sha256": "22dc6ebd5e3e579b12da3e8e514b09593e2c7b6a4fc91b5ab7cd1dca2b9d6cdb",
+      "md5": "b5481c7779dbe5bcf7a401fe05d14a41"
+    },
+    {
+      "name": "partitions.bin",
+      "path": "v26.12.26/partitions.bin",
+      "address": 32768,
+      "size": 3072,
+      "sha256": "80ac7f2e43bd637e1cda5994707f45a18197ebdfb482ca603168b0becdf07ea2",
+      "md5": "9c47d099e2edd4edd2304d4180e7efab"
+    },
+    {
+      "name": "ttgo-radio.bin",
+      "path": "v26.12.26/ttgo-radio.bin",
+      "address": 131072,
+      "size": 1646096,
+      "sha256": "b8f3537149dcb41f4866e5a3d356dfdd1d64b04e65364bcde1f5d3ff234bacc5",
+      "md5": "fd5c43e0552dc395325b5503a4672a6f"
+    }
+  ],
+  "erase": [
+    {
+      "name": "nvs",
+      "address": 36864,
+      "size": 94208,
+      "md5": "7b216583a9f776e925ea2748600db66d"
+    },
+    {
+      "name": "stations",
+      "address": 16711680,
+      "size": 65536,
+      "md5": "ecb99e6ffea7be1e5419350f725da86b"
+    }
+  ]
+}
