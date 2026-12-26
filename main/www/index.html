@@ -1,0 +1,1029 @@
+<!doctype html>
+<!-- Copyright (C) 2026 DIYLAB-DE. This file is part of TTGO-Radio, licensed under the GNU General Public License version 3, see LICENSE. Additional permissions under section 7 apply, see ADDITIONAL-PERMISSION.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTGO-Radio</title>
+<style>
+:root{--bg:#0b0d10;--card:#161b22;--line:#2a313b;--txt:#f2f4f7;--dim:#96a0ac;--acc:#ffb000;--ok:#3cd26e;--err:#ff5046}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+main{max-width:640px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:6px 4px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h2{font-size:13px;margin:0 0 10px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+h2.sub{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.chip{font-size:12px;font-weight:500;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin-left:6px}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.warn{color:var(--acc);border-color:var(--acc)}
+#name{font-size:26px;font-weight:650;line-height:1.15}
+#title{color:var(--acc);min-height:1.4em;margin:4px 0}
+#state{color:var(--dim);font-size:14px}#state.err{color:var(--err)}
+.row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--txt);background:#222a34;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+select{padding:4px 8px;font-size:13px}
+button:hover{border-color:var(--dim)}button.pri{background:var(--acc);color:#000;border-color:var(--acc);font-weight:600}
+button.sm{padding:5px 9px;font-size:14px}button:disabled{opacity:.4;cursor:default}
+input[type=text],input[type=password],input[type=url],input[type=search]{font:inherit;color:var(--txt);background:#0e1217;border:1px solid var(--line);border-radius:8px;padding:8px;width:100%;min-width:0}
+input[type=range]{flex:1;accent-color:var(--acc);min-width:120px}
+.rows{max-height:60vh;overflow:auto;margin-top:10px;scrollbar-color:var(--dim) transparent}#drows{max-height:40vh}
+.st{display:flex;gap:8px;align-items:center;min-height:46px;padding:6px 2px;border-top:1px solid var(--line)}
+.st:first-child{border-top:0}.st.cur .nm{color:var(--acc);font-weight:600}.st.over{outline:2px dashed var(--acc);outline-offset:-2px}
+.nr{color:var(--dim);font-size:13px;min-width:1.5em}.nm{flex:1;min-width:0}.st[draggable=true]{cursor:grab}.free{color:var(--dim)}
+.st button{min-width:38px;min-height:38px}button[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two select{width:100%;font-size:16px;padding:8px}
+label .msg{float:right;font-size:13px}
+.note{color:var(--dim);font-size:13px;margin-top:8px}
+.msg{font-size:14px}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.dev{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+.net{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin-top:6px}
+.sel{border-color:var(--acc);background:#2b2616}
+.net small{color:var(--dim);margin-right:8px}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.sig i{display:block;width:4px;background:var(--line);border-radius:1px}.sig i.on{background:var(--ok)}
+#setup{scroll-margin:12px}
+#mac{font:600 20px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>TTGO-Radio
+  <span>
+    <select id="languageSelect" onchange="changeLanguage(this.value)" data-i18n-title="sys.language" title="Language">
+      <option value="de">Deutsch</option>
+      <option value="en" selected>English</option>
+    </select>
+    <span id="cw" class="chip">Wi-Fi</span><span id="cb" class="chip">Bluetooth</span>
+  </span>
+</h1>
+
+<section class="card" id="now">
+  <h2 data-i18n="now.title">Now playing</h2>
+  <div id="name">-</div>
+  <div id="title"></div>
+  <div id="state"></div>
+  <div class="row">
+    <button onclick="cmd('prev')" data-i18n-title="now.prev" title="Previous station">&#9664;</button>
+    <button id="pp" class="pri" onclick="cmd('toggle')">Stop</button>
+    <button onclick="cmd('next')" data-i18n-title="now.next" title="Next station">&#9654;</button>
+    <input type="range" id="vol" min="0" max="20" oninput="volIn(this)" onchange="volSet(this)" data-i18n-title="now.volume" title="Volume">
+    <span id="volv" style="width:1.6em;text-align:right">0</span>
+  </div>
+</section>
+
+<section class="card">
+  <h2 data-i18n="st.title">Stations</h2>
+  <div id="stview" class="hide">
+    <div class="row"><button id="all" onclick="cmd('fav',0)" data-i18n="st.all">All stations</button>
+    <button id="favs" onclick="cmd('fav',1)" data-i18n="st.favs">Favourites</button></div>
+    <div class="note" data-i18n="st.favNote">This also applies to next and previous on the radio.</div>
+    <div class="row"><input type="search" id="find" oninput="drawList()" data-i18n-placeholder="st.find" placeholder="Search stations"></div>
+    <div id="list" class="rows"></div>
+    <div class="row"><button onclick="addSt()" data-i18n="st.add">+ Station</button>
+    <button onclick="openSort()" data-i18n="st.sort">Sort</button>
+    <button onclick="exportSt()" data-i18n="st.export">Export</button>
+    <button onclick="$('file').click()" data-i18n="st.import">Import</button>
+    <input type="file" id="file" class="hide" accept=".json,application/json" onchange="importSt(this)"></div>
+  </div>
+  <form id="draft" class="hide" autocomplete="off" novalidate onsubmit="saveDraft();return false"><fieldset id="dset">
+    <b id="dtitle"></b>
+    <div id="dnote" class="note"></div>
+    <div id="dedit">
+      <label for="f-shortName"><span data-i18n="st.short">Short name</span><span id="n-shortName" class="msg"></span></label>
+      <input type="text" id="f-shortName" spellcheck="false" oninput="drawState()">
+      <label for="f-name"><span data-i18n="st.name">Name</span><span id="n-name" class="msg"></span></label>
+      <input type="text" id="f-name" spellcheck="false" oninput="drawState()">
+      <label for="f-url"><span data-i18n="st.url">Address</span><span id="n-url" class="msg"></span></label>
+      <input type="url" id="f-url" placeholder="http://..." oninput="drawState()">
+    </div>
+    <div id="dsort">
+      <div class="two"><div><label for="from" data-i18n="st.from">Position</label><select id="from" onchange="pickSlot(Number(this.value),true)"></select></div>
+      <div><label for="to" data-i18n="st.to">New position</label><select id="to"></select></div></div>
+      <div class="row"><button type="button" onclick="moveSlot(draft.sel,Number($('to').value),true)" data-i18n="st.move">Move</button></div>
+    </div>
+    <div id="drows" class="rows"></div>
+    <div class="row"><button id="dsave" class="pri" data-i18n="st.save">Save</button>
+    <button type="button" onclick="closeDraft()" data-i18n="wifi.cancel">Cancel</button>
+    <button type="button" id="ddel" onclick="if(confirm(tf('st.deleteAsk',stations[draft.slot].name)))saveDraft(true)" data-i18n="st.delete">Delete</button>
+    <button type="button" id="dreload" onclick="reloadDraft()" data-i18n="st.reload">Reload list</button></div>
+  </fieldset></form>
+  <div id="smsg" class="msg" role="status"></div>
+  <div class="note" data-i18n="st.note">MP3 stations can be played. Addresses with http:// work reliably, with https:// the sound often drops out. Addresses of station lists (.m3u, .pls) work too.</div>
+</section>
+
+<section class="card">
+  <h2 data-i18n="bt.title">Bluetooth</h2>
+  <div id="btcur"></div>
+  <div id="btlist"></div>
+  <div class="row"><input type="range" id="vol2" min="0" max="20" oninput="volIn(this)" onchange="volSet(this)" data-i18n-title="now.volume" title="Volume"><span id="volv2" style="width:1.6em;text-align:right">0</span></div>
+  <div class="row"><button onclick="btScan()" data-i18n="bt.find">Find devices</button>
+  <button onclick="if(confirm(t('bt.forgetAsk')))cmd('btforget')" data-i18n="bt.forget">Forget device</button>
+  <span id="bmsg" class="msg"></span></div>
+  <div class="note" data-i18n="bt.note">To pair, put your speaker or headphones into pairing mode, then search.</div>
+</section>
+
+<section class="card">
+  <h2 data-i18n="disp.title">Display</h2>
+  <label for="bright" data-i18n="disp.brightness">Brightness</label>
+  <div class="row" style="margin-top:0"><input type="range" id="bright" min="5" max="100" value="100" oninput="brightIn(this)"><span id="brightv" style="width:3em;text-align:right">-</span></div>
+  <div class="note" data-i18n="disp.note">Adjust the slider, then save.</div>
+  <div id="brightcur" class="note"></div>
+  <div class="row"><button id="brightsave" class="pri" onclick="saveBright()" disabled data-i18n="disp.save">Save</button><span id="brightmsg" class="msg"></span></div>
+  <h2 class="sub" data-i18n="shot.title">Screenshot</h2>
+  <div class="note" data-i18n="shot.note">Saves the current radio screen.</div>
+  <div class="row"><button id="shot" onclick="saveShot()" data-i18n="shot.save">Download PNG</button><span id="shotmsg" class="msg"></span></div>
+</section>
+
+<section class="card">
+  <h2 data-i18n="sys.title">System</h2>
+  <div id="sys" class="note" style="margin:0"></div>
+  <div class="row"><button onclick="cmd('flip')" data-i18n="sys.flip">Rotate display</button>
+  <button onclick="openSetup()" data-i18n="sys.changeWifi">Change Wi-Fi</button>
+  <button onclick="if(confirm(t('sys.restartAsk')))cmd('restart')" data-i18n="sys.restart">Restart</button></div>
+</section>
+
+<section class="card hide" id="setup">
+  <h2 data-i18n="wifi.title">Wi-Fi setup</h2>
+  <div id="wcur" class="note"></div>
+  <div class="note" data-i18n="wifi.macNote">MAC address of this radio (to allow it on your router):</div>
+  <div id="mac">-</div>
+  <div class="row"><button onclick="scanWifi()" data-i18n="wifi.scan">Scan for networks</button><span id="wmsg" class="msg"></span></div>
+  <div id="netlist"></div>
+  <label for="ssid" data-i18n="wifi.network">Network</label>
+  <input type="text" id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="drawNets()">
+  <label for="pass" data-i18n="wifi.password">Password</label>
+  <input type="password" id="pass" autocomplete="off">
+  <div class="row"><button class="pri" onclick="saveWifi()" data-i18n="wifi.save">Save and connect</button>
+  <button id="wcancel" class="hide" onclick="closeSetup()" data-i18n="wifi.cancel">Cancel</button><span id="smsg2" class="msg"></span></div>
+  <div class="note" data-i18n="wifi.manual">Network not listed? Just type its name.</div>
+</section>
+</main>
+<script>
+// ===================================================================
+// Translations
+// ===================================================================
+
+const I18N_DEFAULT_LANGUAGE = 'en';
+const I18N_SUPPORTED_LANGUAGES = ['de', 'en'];
+
+const I18N = {
+  de: {
+    'chip.setup': 'Einrichtung',
+    'chip.wifi': 'WLAN...',
+    'chip.noDevice': 'kein Gerät',
+    'wifi.title': 'WLAN einrichten',
+    'wifi.macNote': 'MAC-Adresse dieses Radios (für die Freigabe im Router):',
+    'wifi.scan': 'Netze suchen',
+    'wifi.network': 'Netzwerk',
+    'wifi.password': 'Passwort',
+    'wifi.save': 'Speichern und verbinden',
+    'wifi.cancel': 'Abbrechen',
+    'wifi.manual': 'Netz nicht in der Liste? Den Namen einfach von Hand eintragen.',
+    'wifi.searching': 'Suche läuft...',
+    'wifi.found': '{0} Netze gefunden - eins antippen',
+    'wifi.none': 'Keine Netze gefunden',
+    'wifi.scanFailed': 'Suche fehlgeschlagen',
+    'wifi.open': 'offen',
+    'wifi.ssidMissing': 'Bitte ein Netzwerk wählen oder eintragen',
+    'wifi.trying': 'Wird ausprobiert...',
+    'wifi.stateTrying': 'Verbinde mit "{0}"...',
+    'wifi.stateOk': 'Verbunden! Das Radio ist gleich unter http://{0} erreichbar - dazu wieder ins eigene WLAN wechseln.',
+    'wifi.stateFailed': 'Verbindung fehlgeschlagen - Netzwerk und Passwort prüfen. Falls dein Router nur bekannte Geräte zulässt, dort die MAC-Adresse freigeben.',
+    'wifi.stateEnter': 'Wähle dein WLAN aus der Liste und trage das Passwort ein.',
+    'wifi.stateConnected': 'Verbunden mit "{0}" ({1} dBm), Adresse {2}',
+    'wifi.stateNotConnected': 'Nicht verbunden.',
+    'now.title': 'Jetzt läuft',
+    'now.prev': 'Vorheriger Sender',
+    'now.next': 'Nächster Sender',
+    'now.volume': 'Lautstärke',
+    'now.stop': 'Stopp',
+    'now.start': 'Start',
+    'now.state0': 'Angehalten',
+    'now.state1': 'Verbinde...',
+    'now.state2': 'Lädt...',
+    'now.state3': 'Läuft',
+    'now.state4': 'Fehler',
+    'now.detail': ' - {0} kbit/s',
+    'now.noWifi': 'Kein WLAN',
+    'now.waitFor': 'Warte auf {0}',
+    'now.noBt': 'Kein Bluetooth-Gerät gewählt',
+    'now.unreachable': 'Radio nicht erreichbar...',
+    'st.title': 'Sender',
+    'st.add': '+ Sender',
+    'st.save': 'Speichern',
+    'st.note': 'Abspielbar sind MP3-Sender. Adressen mit http:// laufen zuverlässig, mit https:// setzt der Ton oft aus. Auch Adressen von Senderlisten (.m3u, .pls) gehen.',
+    'st.play': 'Abspielen',
+    'st.all': 'Alle Sender',
+    'st.favs': 'Favoriten',
+    'st.favNote': 'Die Auswahl gilt auch für Vor und Zurück am Radio.',
+    'st.favorite': 'Favorit',
+    'st.find': 'Sender suchen',
+    'st.none': 'Noch keine Sender.',
+    'st.noFavs': 'Noch keine Favoriten. Unter "Alle Sender" auf einen Stern tippen.',
+    'st.noHits': 'Nichts gefunden',
+    'st.full': 'Alle {0} Plätze sind belegt.',
+    'st.edit': 'Bearbeiten',
+    'st.short': 'Kurzname',
+    'st.name': 'Name',
+    'st.url': 'Adresse',
+    'st.length': '{0} / {1} Byte',
+    'st.invalid': 'Bitte alle drei Felder ausfüllen und rot markierte Längen kürzen. Die Adresse beginnt mit http:// oder https:// und enthält keine Leerzeichen.',
+    'st.delete': 'Löschen',
+    'st.deleteAsk': 'Sender "{0}" löschen?',
+    'st.sort': 'Sortieren',
+    'st.sortNote': 'Platz auswählen oder in der Liste antippen, dann den neuen Platz wählen und verschieben. Am Computer geht auch Ziehen. Die übrigen Plätze rücken nach.',
+    'st.from': 'Platz',
+    'st.to': 'Neuer Platz',
+    'st.move': 'Verschieben',
+    'st.empty': 'frei',
+    'st.export': 'Exportieren',
+    'st.exported': 'Senderliste heruntergeladen.',
+    'st.exportedFavs': 'Senderliste heruntergeladen. Sie enthält {0} Favoriten. Andere Radios nehmen höchstens {1} an und können die Datei ablehnen.',
+    'st.import': 'Importieren',
+    'st.fileNote': 'Sender: {0}, Favoriten: {1}, geänderte Plätze: {2}. Speichern ersetzt die ganze Senderliste.',
+    'st.fileBig': 'Die Datei ist zu groß. Es wurde nichts geändert.',
+    'st.fileBad': 'Das ist keine passende Senderliste. Es wurde nichts geändert.',
+    'st.fileSlot': 'Platz {0} in der Datei ist fehlerhaft. Es wurde nichts geändert.',
+    'st.saved': 'Gespeichert',
+    'st.failed': 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.',
+    'st.changed': 'Die Senderliste wurde inzwischen geändert. Zum Speichern bitte zuerst neu laden.',
+    'st.reload': 'Liste neu laden',
+    'st.reloaded': 'Die Senderliste wurde inzwischen geändert und neu geladen. Bitte noch einmal versuchen.',
+    'st.loadFailed': 'Die Senderliste konnte nicht geladen werden.',
+    'bt.title': 'Bluetooth',
+    'bt.find': 'Geräte suchen',
+    'bt.forget': 'Gerät vergessen',
+    'bt.forgetAsk': 'Gekoppeltes Gerät vergessen?',
+    'bt.note': 'Zum Koppeln den Lautsprecher oder Kopfhörer in den Kopplungsmodus bringen, dann suchen.',
+    'bt.connected': '{0} - verbunden',
+    'bt.notConnected': '{0} - nicht verbunden',
+    'bt.none': 'Noch kein Gerät gekoppelt.',
+    'bt.searching': 'Suche läuft (10 s)...',
+    'bt.nothing': 'Nichts gefunden',
+    'bt.connect': 'Verbinden',
+    'disp.title': 'Display',
+    'disp.brightness': 'Helligkeit',
+    'disp.note': 'Regler einstellen und speichern.',
+    'disp.current': 'Aktuell am Display: {0}%',
+    'disp.save': 'Speichern',
+    'disp.saved': 'Gespeichert',
+    'disp.failed': 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
+    'shot.title': 'Bildschirmfoto',
+    'shot.note': 'Speichert die aktuelle Ansicht des Radios.',
+    'shot.save': 'PNG herunterladen',
+    'shot.busy': 'Bild wird geholt...',
+    'sys.title': 'System',
+    'sys.language': 'Sprache',
+    'sys.flip': 'Anzeige drehen',
+    'sys.changeWifi': 'WLAN ändern',
+    'sys.restart': 'Neu starten',
+    'sys.restartAsk': 'Radio neu starten?',
+    'sys.info': 'Version {0} - MAC {1} - läuft seit {2} min'
+  },
+  en: {
+    'chip.setup': 'Setup',
+    'chip.wifi': 'Wi-Fi...',
+    'chip.noDevice': 'no device',
+    'wifi.title': 'Wi-Fi setup',
+    'wifi.macNote': 'MAC address of this radio (to allow it on your router):',
+    'wifi.scan': 'Scan for networks',
+    'wifi.network': 'Network',
+    'wifi.password': 'Password',
+    'wifi.save': 'Save and connect',
+    'wifi.cancel': 'Cancel',
+    'wifi.manual': 'Network not listed? Just type its name.',
+    'wifi.searching': 'Scanning...',
+    'wifi.found': '{0} networks found - tap one',
+    'wifi.none': 'No networks found',
+    'wifi.scanFailed': 'Scan failed',
+    'wifi.open': 'open',
+    'wifi.ssidMissing': 'Please choose or enter a network',
+    'wifi.trying': 'Trying...',
+    'wifi.stateTrying': 'Connecting to "{0}"...',
+    'wifi.stateOk': 'Connected! The radio will be reachable at http://{0} in a moment - switch back to your own Wi-Fi for that.',
+    'wifi.stateFailed': 'Connection failed - check network and password. If your router only admits known devices, allow the MAC address there.',
+    'wifi.stateEnter': 'Choose your Wi-Fi from the list and enter the password.',
+    'wifi.stateConnected': 'Connected to "{0}" ({1} dBm), address {2}',
+    'wifi.stateNotConnected': 'Not connected.',
+    'now.title': 'Now playing',
+    'now.prev': 'Previous station',
+    'now.next': 'Next station',
+    'now.volume': 'Volume',
+    'now.stop': 'Stop',
+    'now.start': 'Start',
+    'now.state0': 'Stopped',
+    'now.state1': 'Connecting...',
+    'now.state2': 'Loading...',
+    'now.state3': 'Playing',
+    'now.state4': 'Error',
+    'now.detail': ' - {0} kbit/s',
+    'now.noWifi': 'No Wi-Fi',
+    'now.waitFor': 'Waiting for {0}',
+    'now.noBt': 'No Bluetooth device selected',
+    'now.unreachable': 'Radio not reachable...',
+    'st.title': 'Stations',
+    'st.add': '+ Station',
+    'st.save': 'Save',
+    'st.note': 'MP3 stations can be played. Addresses with http:// work reliably, with https:// the sound often drops out. Addresses of station lists (.m3u, .pls) work too.',
+    'st.play': 'Play',
+    'st.all': 'All stations',
+    'st.favs': 'Favourites',
+    'st.favNote': 'This also applies to next and previous on the radio.',
+    'st.favorite': 'Favourite',
+    'st.find': 'Search stations',
+    'st.none': 'No stations yet.',
+    'st.noFavs': 'No favourites yet. Tap a star under "All stations".',
+    'st.noHits': 'Nothing found',
+    'st.full': 'All {0} positions are taken.',
+    'st.edit': 'Edit',
+    'st.short': 'Short name',
+    'st.name': 'Name',
+    'st.url': 'Address',
+    'st.length': '{0} / {1} bytes',
+    'st.invalid': 'Please fill in all three fields and shorten any length marked in red. The address starts with http:// or https:// and contains no spaces.',
+    'st.delete': 'Delete',
+    'st.deleteAsk': 'Delete station "{0}"?',
+    'st.sort': 'Sort',
+    'st.sortNote': 'Choose a position or tap it in the list, then choose the new position and move it. On a computer you can also drag. The other positions move along.',
+    'st.from': 'Position',
+    'st.to': 'New position',
+    'st.move': 'Move',
+    'st.empty': 'empty',
+    'st.export': 'Export',
+    'st.exported': 'Station list downloaded.',
+    'st.exportedFavs': 'Station list downloaded. It contains {0} favourites. Other radios accept {1} at most and may reject the file.',
+    'st.import': 'Import',
+    'st.fileNote': 'Stations: {0}, favourites: {1}, changed positions: {2}. Saving replaces the whole station list.',
+    'st.fileBig': 'The file is too large. Nothing has been changed.',
+    'st.fileBad': 'This is not a suitable station list. Nothing has been changed.',
+    'st.fileSlot': 'Position {0} in the file is faulty. Nothing has been changed.',
+    'st.saved': 'Saved',
+    'st.failed': 'Saving did not work. Please try again.',
+    'st.changed': 'The station list has changed in the meantime. Please reload it before saving.',
+    'st.reload': 'Reload list',
+    'st.reloaded': 'The station list has changed in the meantime and was reloaded. Please try again.',
+    'st.loadFailed': 'The station list could not be loaded.',
+    'bt.title': 'Bluetooth',
+    'bt.find': 'Find devices',
+    'bt.forget': 'Forget device',
+    'bt.forgetAsk': 'Forget the paired device?',
+    'bt.note': 'To pair, put your speaker or headphones into pairing mode, then search.',
+    'bt.connected': '{0} - connected',
+    'bt.notConnected': '{0} - not connected',
+    'bt.none': 'No device paired yet.',
+    'bt.searching': 'Searching (10 s)...',
+    'bt.nothing': 'Nothing found',
+    'bt.connect': 'Connect',
+    'disp.title': 'Display',
+    'disp.brightness': 'Brightness',
+    'disp.note': 'Adjust the slider, then save.',
+    'disp.current': 'Current display setting: {0}%',
+    'disp.save': 'Save',
+    'disp.saved': 'Saved',
+    'disp.failed': 'That did not work. Please try again.',
+    'shot.title': 'Screenshot',
+    'shot.note': 'Saves the current radio screen.',
+    'shot.save': 'Download PNG',
+    'shot.busy': 'Fetching the picture...',
+    'sys.title': 'System',
+    'sys.language': 'Language',
+    'sys.flip': 'Rotate display',
+    'sys.changeWifi': 'Change Wi-Fi',
+    'sys.restart': 'Restart',
+    'sys.restartAsk': 'Restart the radio?',
+    'sys.info': 'Version {0} - MAC {1} - running for {2} min'
+  }
+};
+
+let currentLanguage = I18N_DEFAULT_LANGUAGE;
+
+function normalizeLanguage(language) {
+  return I18N_SUPPORTED_LANGUAGES.includes(language) ? language : I18N_DEFAULT_LANGUAGE;
+}
+
+function t(key) {
+  const dict = I18N[currentLanguage] || I18N[I18N_DEFAULT_LANGUAGE];
+  return dict[key] || I18N[I18N_DEFAULT_LANGUAGE][key] || key;
+}
+
+/**
+ * Translation with placeholders. Uses {0}, {1}, ... as markers.
+ */
+function tf(key, ...args) {
+  let s = t(key);
+  args.forEach((arg, i) => { s = s.split('{' + i + '}').join(String(arg)); });
+  return s;
+}
+
+function applyLanguage(language) {
+  currentLanguage = normalizeLanguage(language);
+  document.documentElement.lang = currentLanguage;
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+
+  const languageSelect = document.getElementById('languageSelect');
+  if (languageSelect) languageSelect.value = currentLanguage;
+
+  // Also update dynamically created content when the language changes.
+  drawDraft();
+  showStMsg();
+  drawNets();
+  showWifiMsg();
+  for (const id in dispMsg) showDispMsg(id, dispMsg[id]);
+  render();
+}
+
+/**
+ * Changes the language on the radio. The display and the web interface share one setting.
+ */
+function changeLanguage(language) {
+  applyLanguage(language);
+  cmd('lang', currentLanguage);
+}
+
+// ===================================================================
+// State and control
+// ===================================================================
+
+let S = null, showSetup = false, volBusy = 0, btPoll = 0;
+let nets = [], autoScanned = false, wifiMsg = null;
+let brightDraft = null, brightBusy = false, dispMsg = { brightmsg: '', shotmsg: '' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function cmd(c, v) {
+  await fetch('/api/cmd?c=' + c + (v !== undefined ? '&v=' + encodeURIComponent(v) : ''), { method: 'POST' });
+  setTimeout(poll, 150);
+}
+
+async function poll() {
+  const known = rev;
+  try {
+    const r = await fetch('/api/status');
+    S = await r.json();
+    if (S.lang !== currentLanguage) applyLanguage(S.lang); else render();
+    checkRev(known);
+    if (S.wifi.ap && !autoScanned) { autoScanned = true; scanWifi(); }
+  } catch (e) {
+    $('state').textContent = t('now.unreachable');
+  }
+}
+
+function render() {
+  if (!S) return;
+  const w = S.wifi, b = S.bt, r = S.radio;
+  $('cw').className = 'chip ' + (w.ap ? 'warn' : w.ip ? 'ok' : '');
+  $('cw').textContent = w.ap ? t('chip.setup') : (w.ip ? w.ssid : t('chip.wifi'));
+  $('cb').className = 'chip ' + (b.state >= 3 ? 'ok' : b.name ? 'warn' : '');
+  $('cb').textContent = b.name || t('chip.noDevice');
+  placeSetup(w.ap);
+  $('setup').classList.toggle('hide', !(w.ap || showSetup));
+  $('wcancel').classList.toggle('hide', w.ap);
+  $('now').classList.toggle('hide', !!w.ap && !w.ip);
+  let ws;
+  if (w.ap) {
+    ws = w.try == 1 ? tf('wifi.stateTrying', w.ssid) : w.try == 2 ? tf('wifi.stateOk', w.ip) : w.try == 3 ? t('wifi.stateFailed') : t('wifi.stateEnter');
+  } else {
+    ws = w.ip ? tf('wifi.stateConnected', w.ssid, w.rssi, w.ip) : t('wifi.stateNotConnected');
+  }
+  $('wcur').textContent = ws;
+  $('mac').textContent = w.mac;
+  $('name').textContent = r.name || '-';
+  $('title').textContent = r.title || '';
+  let st = S.play ? t('now.state' + r.state) : t('now.state0');
+  if (S.play && r.state == 3 && r.bitrate) st += tf('now.detail', r.bitrate);
+  if (S.play && r.state == 4 && r.err) st = r.err;
+  if (S.play && !w.ip) st = t('now.noWifi');
+  else if (S.play && b.state < 3 && !S.sink) st = b.name ? tf('now.waitFor', b.name) : t('now.noBt');
+  $('state').textContent = st;
+  $('state').className = (S.play && r.state == 4) ? 'err' : '';
+  $('pp').textContent = S.play ? t('now.stop') : t('now.start');
+  if (Date.now() > volBusy) {
+    for (const i of ['vol', 'vol2']) { $(i).max = S.volmax; $(i).value = S.vol; }
+    $('volv').textContent = $('volv2').textContent = S.vol;
+  }
+  $('bright').value = brightDraft ?? S.bright;
+  $('bright').disabled = brightBusy;
+  $('brightv').textContent = $('bright').value + '%';
+  $('brightcur').textContent = tf('disp.current', S.bright);
+  $('brightsave').disabled = brightBusy || brightDraft === null || brightDraft === S.bright;
+  $('btcur').textContent = b.name ? tf(b.state >= 3 ? 'bt.connected' : 'bt.notConnected', b.name) : t('bt.none');
+  $('sys').textContent = tf('sys.info', S.ver, w.mac, Math.round(S.uptime / 60));
+  drawList();
+}
+
+// ===================================================================
+// Station list: fixed slots, a slot with an address is in use
+// ===================================================================
+
+const SLOTS = 70, FILE_MAX = 65536, FILE_FAVS = 10, ST_TIMEOUT = 20000;
+const LIMITS = { shortName: 23, name: 63, url: 255 };
+const EMPTY = { shortName: '', name: '', url: '', favorite: false };
+// All identifiers are accepted when reading, the first one is written
+const FORMATS = ['RetroRadioTab5-Sender', 'RetroRadio-Crow-Sender', 'RetroRadio-Crow10-Sender'];
+
+// rev is the revision that stations belongs to. draft is the open draft: { kind: 'edit', slot }, { kind: 'sort', order, sel } or { kind: 'import', rows, file }.
+let stations = [], rev = null, draft = null, listHtml = '', stMsg = { key: '' };
+let stBusy = 0, stQueue = Promise.resolve();
+
+const bytes = s => new TextEncoder().encode(s).length;
+const num = i => String(i + 1).padStart(2, '0');
+const fields = s => [s.shortName, s.name, s.url, s.favorite ? 1 : 0];
+const replaced = (slot, s) => stations.map((old, i) => i === slot ? s : old);
+
+function validStation(s) {
+  return Object.keys(LIMITS).every(k => s[k] && bytes(s[k]) <= LIMITS[k] && !/[\x00-\x1f\x7f\p{Cs}]/u.test(s[k])) && /^https?:\/\/\S+$/.test(s.url);
+}
+
+/**
+ * Message in the stations section. Kept as a key so that it follows a change of language. A text from the radio passes through unchanged.
+ */
+function showStMsg(key, kind = '', ...args) {
+  if (key !== undefined) stMsg = { key, kind, args };
+  $('smsg').className = 'msg row ' + (stMsg.key ? stMsg.kind : 'hide');
+  $('smsg').textContent = stMsg.key ? tf(stMsg.key, ...stMsg.args) : '';
+}
+
+/**
+ * Accesses to the station list run one after the other, because every change needs the revision of the previous one. The job must not throw.
+ */
+function queueSt(job) {
+  stBusy++;
+  return stQueue = stQueue.then(job).finally(() => { stBusy--; });
+}
+
+/**
+ * Fetches the list. An open draft belongs to the loaded list, so the list underneath it is only replaced with force. Returns whether the list is up to date now.
+ */
+function loadSt(force) {
+  return queueSt(async () => {
+    try {
+      const r = await fetch('/api/stations', { signal: AbortSignal.timeout(ST_TIMEOUT) });
+      const lines = (await r.text()).split('\n'), rows = lines.slice(1, SLOTS + 1).map(l => l.split('\t'));
+      if (!r.ok || rows.length !== SLOTS || rows.some(c => c.length !== 4)) throw new Error('unvollständig');
+      if (draft && !force) return false;
+      stations = rows.map(([shortName, name, url, fav]) => ({ shortName, name, url, favorite: fav === '1' }));
+      rev = Number(lines[0]);
+      if (stMsg.key === 'st.loadFailed') showStMsg('');
+      drawDraft();
+      drawList();
+      return true;
+    } catch (e) {
+      showStMsg('st.loadFailed', 'err');
+      return false;
+    }
+  });
+}
+
+/**
+ * Saves a change. build() returns the lines for the radio and the list that applies afterwards, and only runs once all earlier changes are complete. Returns a message on an error, otherwise an empty string.
+ */
+function sendSt(path, build) {
+  return queueSt(async () => {
+    const [lines, rows] = build();
+    try {
+      const r = await fetch('/api/' + path, { method: 'POST', body: [rev, ...lines].join('\n') + '\n', signal: AbortSignal.timeout(ST_TIMEOUT) });
+      const x = await r.text();
+      if (r.status === 409) return 'st.changed';
+      if (!r.ok) return r.status === 400 && x ? x : 'st.failed';
+      stations = rows;
+      // The radio turns a list without stations into the default list. Without a revision, the next poll fetches it.
+      rev = rows.some(s => s.url) ? Number(x) : null;
+      return '';
+    } catch (e) {
+      return 'now.unreachable';
+    }
+  });
+}
+
+/**
+ * Compares the revision from the status with the loaded list. known is the revision at the start of the poll: if something was saved in the meantime, the response is outdated.
+ */
+function checkRev(known) {
+  if (stBusy || known !== rev || S.rev === rev) return;
+  if (!draft) loadSt(); else if (!draft.conflict) setConflict();
+}
+function setConflict() {
+  draft.conflict = true;
+  showStMsg('st.changed', 'err');
+  drawState();
+}
+
+function drawList() {
+  const q = $('find').value.trim().toLowerCase(), fav = !!(S && S.fav);
+  $('all').setAttribute('aria-pressed', !fav);
+  $('favs').setAttribute('aria-pressed', fav);
+  const shown = stations.map((s, i) => !s.url || (fav && !s.favorite) || !(s.name + '\n' + s.shortName).toLowerCase().includes(q) ? '' :
+    `<div class="st${S && i === S.station ? ' cur' : ''}" id="s${i}"><button class="sm" onclick="cmd('play',${i})" title="${esc(t('st.play'))}">&#9654;</button>
+    <span class="nr">${num(i)}</span><span class="nm">${esc(s.name)}</span>
+    <button class="sm" onclick="star(${i})" aria-pressed="${s.favorite}" title="${esc(t('st.favorite'))}">${s.favorite ? '&#9733;' : '&#9734;'}</button>
+    <button class="sm" onclick="openEdit(${i})" title="${esc(t('st.edit'))}">&#9998;</button></div>`).join('');
+  const none = !stations.some(s => s.url) ? 'st.none' : fav && !stations.some(s => s.favorite) ? 'st.noFavs' : 'st.noHits';
+  const html = shown || `<div class="note">${esc(t(none))}</div>`;
+  // Only on a change, otherwise the list loses focus and clicks in progress with every poll
+  if (html !== listHtml) $('list').innerHTML = listHtml = html;
+}
+
+async function star(slot) {
+  showStMsg('');
+  let error = await sendSt('station', () => {
+    const s = { ...stations[slot], favorite: !stations[slot].favorite };
+    return [[slot, ...fields(s)], replaced(slot, s)];
+  });
+  if (error === 'st.changed' && await loadSt()) error = 'st.reloaded';
+  if (error) showStMsg(error, 'err');
+  drawList();
+}
+
+// ===================================================================
+// Draft: editing, sorting and importing, nothing changes until it is saved
+// ===================================================================
+
+function readForm() {
+  const s = { ...stations[draft.slot] };
+  for (const k in LIMITS) s[k] = $('f-' + k).value.trim();
+  return s;
+}
+/**
+ * The whole list as it will look after the draft is saved.
+ */
+function draftRows() {
+  if (draft.kind === 'sort') return draft.order.map(i => stations[i]);
+  return draft.kind === 'import' ? draft.rows : replaced(draft.slot, readForm());
+}
+function countChanged() {
+  return draftRows().filter((s, i) => fields(s).join('\t') !== fields(stations[i]).join('\t')).length;
+}
+
+function drawDraft() {
+  const d = draft, kind = d ? d.kind : '';
+  const show = (id, on) => $(id).classList.toggle('hide', !on);
+  show('stview', !d && rev !== null);
+  show('draft', d);
+  if (!d) return;
+  show('dedit', kind === 'edit');
+  show('dsort', kind === 'sort');
+  show('drows', kind !== 'edit');
+  show('ddel', kind === 'edit' && stations[d.slot].url);
+  $('dtitle').textContent = kind === 'edit' ? t('st.from') + ' ' + num(d.slot) : kind === 'sort' ? t('st.sort') : d.file;
+  const rows = draftRows();
+  $('dnote').textContent = kind === 'edit' ? '' : kind === 'sort' ? t('st.sortNote') : tf('st.fileNote', rows.filter(s => s.url).length, rows.filter(s => s.favorite).length, countChanged());
+  if (kind !== 'edit') {
+    $('drows').innerHTML = rows.map((s, i) => `<div class="st" data-slot="${i}" draggable="${kind === 'sort'}"><span class="nr">${num(i)}</span><span class="nm${s.url ? '' : ' free'}">${esc(s.name || t('st.empty'))}</span>${s.favorite ? '&#9733;' : ''}</div>`).join('');
+  }
+  if (kind === 'sort') {
+    const to = $('to').value || 0;
+    $('from').innerHTML = $('to').innerHTML = rows.map((s, i) => `<option value="${i}">${num(i)} ${esc(s.shortName || t('st.empty'))}</option>`).join('');
+    $('to').value = to;
+    pickSlot(d.sel);
+  }
+  drawState();
+}
+/**
+ * Lengths and buttons of the draft. Inputs and lists stay untouched.
+ */
+function drawState() {
+  for (const k in LIMITS) {
+    const n = bytes($('f-' + k).value.trim());
+    $('n-' + k).textContent = tf('st.length', n, LIMITS[k]);
+    $('n-' + k).classList.toggle('err', n > LIMITS[k]);
+  }
+  $('dset').disabled = !!draft.busy;
+  $('dsave').disabled = draft.conflict || !countChanged();
+  $('dreload').classList.toggle('hide', !draft.conflict);
+}
+
+function openDraft(d) {
+  draft = d;
+  showStMsg('');
+  drawDraft();
+  $('drows').scrollTop = 0;
+  $('dtitle').scrollIntoView({ block: 'nearest' });
+}
+function openEdit(slot, s = stations[slot]) {
+  for (const k in LIMITS) $('f-' + k).value = s[k];
+  openDraft({ kind: 'edit', slot });
+  $('f-shortName').focus();
+}
+function addSt(s = EMPTY) {
+  const slot = stations.findIndex(x => !x.url);
+  if (slot < 0) showStMsg('st.full', 'err', SLOTS); else openEdit(slot, s);
+}
+function openSort() {
+  // Without entries, the target selection starts at the first slot again
+  $('to').textContent = '';
+  openDraft({ kind: 'sort', order: stations.map((s, i) => i), sel: 0 });
+}
+function closeDraft() {
+  const slot = draft.slot;
+  draft = null;
+  showStMsg('');
+  drawDraft();
+  drawList();
+  const row = $('s' + slot);
+  if (row) row.scrollIntoView({ block: 'nearest' });
+}
+
+async function saveDraft(remove) {
+  const d = draft;
+  if (d.kind === 'edit' && !remove && !validStation(readForm())) return showStMsg('st.invalid', 'err');
+  const path = { edit: 'station', sort: 'stations/order', import: 'stations' }[d.kind];
+  d.busy = true;
+  showStMsg('');
+  drawState();
+  const error = await sendSt(path, () => {
+    const rows = remove ? replaced(d.slot, EMPTY) : draftRows();
+    return [d.kind === 'edit' ? [d.slot, ...fields(rows[d.slot])] : d.kind === 'sort' ? d.order : rows.map(s => fields(s).join('\t')), rows];
+  });
+  d.busy = false;
+  if (error === 'st.changed') return setConflict();
+  if (!error) closeDraft(); else drawState();
+  showStMsg(error || 'st.saved', error ? 'err' : 'ok');
+  poll();
+}
+/**
+ * Continues with the current list after a conflict. A file that was read and the details of a new station are kept, everything else starts from what the radio holds.
+ */
+async function reloadDraft() {
+  const d = draft, added = d.kind === 'edit' && !stations[d.slot].url && readForm();
+  d.busy = true;
+  drawState();
+  const ok = await loadSt(true);
+  d.busy = false;
+  if (!ok) return drawState();
+  if (d.kind === 'import') return openDraft({ kind: 'import', rows: d.rows, file: d.file });
+  if (d.kind === 'sort') return openSort();
+  if (!added) return openEdit(d.slot);
+  closeDraft();
+  addSt(added);
+}
+
+// ===================================================================
+// Sorting
+// ===================================================================
+
+function pickSlot(slot, scroll) {
+  const box = $('drows'), row = box.children[slot], old = box.querySelector('.sel');
+  draft.sel = slot;
+  $('from').value = slot;
+  if (old) old.classList.remove('sel');
+  row.classList.add('sel');
+  if (scroll) box.scrollTop = row.offsetTop - box.offsetTop - box.clientHeight / 2;
+}
+function moveSlot(from, to, scroll) {
+  draft.order.splice(to, 0, ...draft.order.splice(from, 1));
+  drawDraft();
+  pickSlot(to, scroll);
+}
+function onSlot(e) {
+  const row = e.target.closest('.st'), old = $('drows').querySelector('.over');
+  if (!row || draft.kind !== 'sort' || draft.busy) return;
+  const slot = Number(row.dataset.slot);
+  if (old) old.classList.remove('over');
+  if (e.type === 'click') {
+    pickSlot(slot);
+  } else if (e.type === 'dragstart') {
+    draft.drag = slot;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', row.textContent);
+    pickSlot(slot);
+  } else if (e.type === 'dragend') {
+    draft.drag = undefined;
+  } else if (draft.drag !== undefined) {
+    // Without preventDefault() the browser does not accept the row as a target
+    e.preventDefault();
+    row.classList.add('over');
+    if (e.type === 'drop') {
+      // Redrawing removes the dragged row, dragend then no longer arrives
+      const from = draft.drag;
+      draft.drag = undefined;
+      moveSlot(from, slot);
+    }
+  }
+}
+for (const type of ['click', 'dragstart', 'dragover', 'drop', 'dragend']) $('drows').addEventListener(type, onSlot);
+
+// ===================================================================
+// Station list as a file
+// ===================================================================
+
+async function exportSt() {
+  showStMsg('');
+  if (!await loadSt()) return;
+  const rows = stations.map((s, i) => '    ' + JSON.stringify({ slot: i + 1, shortName: s.shortName, name: s.name, url: s.url, preset: s.favorite }));
+  const text = `{\n  "format": "${FORMATS[0]}",\n  "version": 1,\n  "stations": [\n${rows.join(',\n')}\n  ]\n}\n`;
+  // The Swedish date has the form YYYY-MM-DD
+  saveFile(new Blob([text], { type: 'application/json' }), 'ttgo-sender_' + new Date().toLocaleDateString('sv') + '.json');
+  const favs = stations.filter(s => s.favorite).length;
+  showStMsg(favs > FILE_FAVS ? 'st.exportedFavs' : 'st.exported', favs > FILE_FAVS ? '' : 'ok', favs, FILE_FAVS);
+}
+/**
+ * Checks a file completely. Returns the list, otherwise the number of the faulty slot, or 0 if the error does not belong to any slot.
+ */
+function parseFile(text) {
+  const has = (v, keys) => v && typeof v === 'object' && Object.keys(v).sort().join() === keys;
+  // JSON.parse() ignores duplicate fields, so the field names are counted in the text, in parts for each station
+  const names = s => (s.match(/"(?:[^"\\]|\\.)*"\s*:?/g) || []).filter(x => x.endsWith(':')).length;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return 0; }
+  if (!has(data, 'format,stations,version') || !FORMATS.includes(data.format) || data.version !== 1 || !Array.isArray(data.stations) || data.stations.length !== SLOTS) return 0;
+  const parts = text.match(/\{(?:[^{}"]|"(?:[^"\\]|\\.)*")*\}/g) || [], rows = [];
+  for (let i = 0; i < SLOTS; i++) {
+    const s = data.stations[i], slot = s && Number.isInteger(s.slot) && s.slot > 0 && s.slot <= SLOTS ? s.slot : 0;
+    if (!slot || rows[slot - 1] || !has(s, 'name,preset,shortName,slot,url') || names(parts[i] || '') !== 5) return slot || i + 1;
+    if (Object.keys(LIMITS).some(k => typeof s[k] !== 'string') || typeof s.preset !== 'boolean') return slot;
+    const row = { shortName: s.shortName, name: s.name, url: s.url, favorite: s.preset };
+    if (!validStation(row) && fields(row).join('') !== '0') return slot;
+    rows[slot - 1] = row;
+  }
+  return names(text) === 3 + 5 * SLOTS ? rows : 0;
+}
+async function importSt(input) {
+  const file = input.files[0];
+  // Otherwise the browser does not report the same file the next time
+  input.value = '';
+  if (!file) return;
+  if (file.size > FILE_MAX) return showStMsg('st.fileBig', 'err');
+  let rows = 0;
+  try { rows = parseFile(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())); } catch (e) { }
+  if (Array.isArray(rows)) openDraft({ kind: 'import', rows, file: file.name });
+  else showStMsg(rows ? 'st.fileSlot' : 'st.fileBad', 'err', rows);
+}
+
+// ===================================================================
+// Volume and Bluetooth
+// ===================================================================
+
+function volIn(e) { volBusy = Date.now() + 1500; $('volv').textContent = $('volv2').textContent = e.value; }
+function volSet(e) { volBusy = Date.now() + 1500; cmd('vol', e.value); }
+async function btScan() {
+  await cmd('btscan');
+  $('bmsg').className = 'msg'; $('bmsg').textContent = t('bt.searching');
+  clearInterval(btPoll); btPoll = setInterval(btList, 1500);
+}
+async function btList() {
+  const d = await (await fetch('/api/bt')).json();
+  $('btlist').innerHTML = d.devices.map((x, i) => `<div class="dev"><span>${esc(x.name)} <span class="note">${x.rssi} dBm</span></span><button class="sm" onclick="cmd('btsel',${i})">${esc(t('bt.connect'))}</button></div>`).join('');
+  if (!d.scanning) { clearInterval(btPoll); $('bmsg').textContent = d.devices.length ? '' : t('bt.nothing'); }
+}
+
+// ===================================================================
+// Wi-Fi: networks found as a list to tap on
+// ===================================================================
+
+function signalBars(rssi) {
+  const n = rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -78 ? 2 : 1;
+  return '<span class="sig">' + [5, 8, 11, 14].map((h, i) => `<i class="${i < n ? 'on' : ''}" style="height:${h}px"></i>`).join('') + '</span>';
+}
+function drawNets() {
+  const cur = $('ssid').value;
+  $('netlist').innerHTML = nets.map((n, i) => `<button type="button" class="net${n.ssid === cur ? ' sel' : ''}" onclick="pickNet(${i})"><span>${esc(n.ssid)}</span><span>${n.secure ? '' : '<small>' + esc(t('wifi.open')) + '</small>'}${signalBars(n.rssi)}</span></button>`).join('');
+}
+function pickNet(i) {
+  $('ssid').value = nets[i].ssid;
+  drawNets();
+  $('pass').value = '';
+  if (nets[i].secure) $('pass').focus();
+}
+/**
+ * During setup through the access point, the Wi-Fi section is at the very top, otherwise at the end below the "Change Wi-Fi" button. It only moves when that changes, otherwise an input field loses focus with every poll.
+ */
+function placeSetup(ap) {
+  const setup = $('setup'), next = ap ? $('now') : null;
+  if (setup.nextElementSibling !== next) setup.parentNode.insertBefore(setup, next);
+}
+function openSetup() {
+  showSetup = true;
+  render();
+  $('setup').scrollIntoView({ block: 'nearest' });
+}
+function closeSetup() {
+  showSetup = false;
+  $('ssid').value = $('pass').value = $('smsg2').textContent = '';
+  drawNets();
+  render();
+}
+/**
+ * Message next to "Scan for networks". Kept as a key so that it follows a change of language.
+ */
+function showWifiMsg(key, isError, ...args) {
+  if (key !== undefined) wifiMsg = { key, isError, args };
+  if (!wifiMsg) return;
+  $('wmsg').className = 'msg' + (wifiMsg.isError ? ' err' : '');
+  $('wmsg').textContent = tf(wifiMsg.key, ...wifiMsg.args);
+}
+async function scanWifi() {
+  showWifiMsg('wifi.searching', false);
+  try {
+    nets = await (await fetch('/api/wifiscan')).json();
+    drawNets();
+    if (nets.length) showWifiMsg('wifi.found', false, nets.length); else showWifiMsg('wifi.none', false);
+  } catch (e) {
+    showWifiMsg('wifi.scanFailed', true);
+  }
+}
+async function saveWifi() {
+  const m = $('smsg2');
+  if (!$('ssid').value) { m.className = 'msg err'; m.textContent = t('wifi.ssidMissing'); return; }
+  const r = await fetch('/api/wifi', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: $('ssid').value + '\n' + $('pass').value });
+  m.className = 'msg ' + (r.ok ? '' : 'err');
+  m.textContent = r.ok ? t('wifi.trying') : await r.text();
+  $('pass').value = '';
+}
+
+// ===================================================================
+// Brightness: the slider is a draft, only saving changes the display
+// ===================================================================
+
+/**
+ * Message in the display section. Kept as a key so that it follows a change of language.
+ */
+function showDispMsg(id, key) {
+  dispMsg[id] = key;
+  $(id).className = 'msg' + (key === 'disp.failed' ? ' err' : key === 'disp.saved' ? ' ok' : '');
+  $(id).textContent = key ? t(key) : '';
+}
+function brightIn(e) {
+  brightDraft = Number(e.value);
+  showDispMsg('brightmsg', '');
+  render();
+}
+async function saveBright() {
+  const v = brightDraft;
+  brightBusy = true;
+  showDispMsg('brightmsg', '');
+  render();
+  try {
+    const r = await fetch('/api/cmd?c=bright&v=' + v, { method: 'POST' });
+    if (!r.ok) throw new Error('abgelehnt');
+    // Only the status confirms that the radio has adopted the value
+    for (let i = 0; i < 8 && S.bright !== v; i++) {
+      await new Promise(done => setTimeout(done, 200));
+      await poll();
+    }
+    if (S.bright !== v) throw new Error('nicht übernommen');
+    brightDraft = null;
+    showDispMsg('brightmsg', 'disp.saved');
+  } catch (e) {
+    showDispMsg('brightmsg', 'disp.failed');
+  }
+  brightBusy = false;
+  render();
+}
+
+// ===================================================================
+// Screenshot: the radio delivers a BMP file, it is saved as PNG
+// ===================================================================
+
+function saveFile(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function saveShot() {
+  $('shot').disabled = true;
+  showDispMsg('shotmsg', 'shot.busy');
+  let url = '';
+  try {
+    const r = await fetch('/api/screenshot');
+    const bmp = await r.blob();
+    // Not every browser reports an aborted transfer as an error
+    if (!r.ok || bmp.size !== Number(r.headers.get('Content-Length'))) throw new Error('unvollständig');
+    url = URL.createObjectURL(bmp);
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    const png = await new Promise(done => c.toBlob(done, 'image/png'));
+    if (!png) throw new Error('kein PNG');
+    saveFile(png, 'ttgo-radio.png');
+    showDispMsg('shotmsg', '');
+  } catch (e) {
+    showDispMsg('shotmsg', 'disp.failed');
+  }
+  URL.revokeObjectURL(url);
+  $('shot').disabled = false;
+}
+
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>

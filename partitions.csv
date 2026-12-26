@@ -1,0 +1,8 @@
+# TTGO T-Display, 16 MB flash - all of it made usable:
+#   nvs      =    92 KB for stored values (Wi-Fi, Bluetooth pairing, settings)
+#   factory  = 15.8125 MB for the program
+#   stations =    64 KB for the station list, two banks of 32 KB each
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x17000
+factory,  app,  factory, 0x20000,  0xFD0000
+stations, data, 0x80,    0xFF0000, 0x10000

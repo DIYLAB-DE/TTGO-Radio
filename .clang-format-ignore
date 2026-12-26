@@ -1,0 +1,3 @@
+# Generated files, tools/mkfont.py determines their form
+main/fonts.c
+main/fonts.h

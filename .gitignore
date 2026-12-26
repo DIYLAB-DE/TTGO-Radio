@@ -1,0 +1,8 @@
+# Build results and everything that can be generated again
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+tools/*/out/
+__pycache__/
+*.pyc

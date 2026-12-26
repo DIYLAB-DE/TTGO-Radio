@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Everything the page needs is in its own folder, the browser blocks every other source -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<meta name="referrer" content="no-referrer">
+<title>TTGO-Radio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161b22'/%3E%3Cg fill='%23ffb000'%3E%3Crect x='6' y='18' width='4' height='8'/%3E%3Crect x='14' y='6' width='4' height='20'/%3E%3Crect x='22' y='12' width='4' height='14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>TTGO-Radio</h1>
+  <label><span class="hidden" data-i18n="page.language"></span>
+    <select id="language">
+      <option value="de">Deutsch</option>
+      <option value="en">English</option>
+    </select>
+  </label>
+</header>
+<p class="intro" data-i18n="page.intro"></p>
+<noscript><p class="card">This page needs JavaScript. Diese Seite braucht JavaScript.</p></noscript>
+
+<section class="card">
+  <h2 data-i18n="steps.title"></h2>
+  <ol>
+    <li data-i18n="steps.1"></li>
+    <li data-i18n="steps.2"></li>
+    <li data-i18n="steps.3"></li>
+  </ol>
+  <div class="two">
+    <div class="box"><h3 data-i18n="steps.update"></h3><p data-i18n="steps.updateText"></p></div>
+    <div class="box"><h3 data-i18n="steps.first"></h3><p data-i18n="steps.firstText"></p></div>
+  </div>
+  <p class="note" data-i18n="steps.flash"></p>
+</section>
+
+<section class="card" id="action" aria-live="polite">
+  <div id="start">
+    <p id="firmware" data-i18n="start.loading"></p>
+    <p id="browser" class="error" hidden></p>
+    <div class="row"><button id="connect" class="main" type="button" data-i18n="button.connect" disabled></button></div>
+  </div>
+
+  <div id="busy" hidden>
+    <p id="status"></p>
+    <progress id="progress" max="1" aria-labelledby="status"></progress>
+    <p id="keep" class="warn" data-i18n="busy.keep"></p>
+  </div>
+
+  <div id="found" hidden>
+    <h2 data-i18n="found.title"></h2>
+    <dl>
+      <dt data-i18n="found.board"></dt><dd id="board"></dd>
+      <dt data-i18n="found.mac"></dt><dd id="mac"></dd>
+      <dt data-i18n="found.version"></dt><dd id="version"></dd>
+    </dl>
+    <div class="box" id="planBox">
+      <h3 id="plan"></h3>
+      <p id="planText"></p>
+      <label id="confirmBox"><input type="checkbox" id="confirm"> <span data-i18n="found.confirm"></span></label>
+    </div>
+    <p class="note" data-i18n="found.note"></p>
+    <div class="row">
+      <button id="install" class="main" type="button"></button>
+      <button id="cancel" type="button" data-i18n="button.cancel"></button>
+    </div>
+  </div>
+
+  <div id="done" hidden>
+    <h2 class="ok" data-i18n="done.title"></h2>
+    <p id="doneText"></p>
+    <p id="next"><a data-href="link.first" data-i18n="done.next"></a></p>
+    <p class="note" data-i18n="done.dark"></p>
+    <div class="row"><button id="another" type="button" data-i18n="button.another"></button></div>
+  </div>
+
+  <div id="failed" hidden>
+    <h2 class="error" data-i18n="error.title"></h2>
+    <p id="errorText"></p>
+    <p id="errorNote"></p>
+    <div class="row"><button id="retry" class="main" type="button" data-i18n="button.retry"></button></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2 data-i18n="help.title"></h2>
+  <ul>
+    <li><b data-i18n="help.port"></b> <span data-i18n="help.portText"></span></li>
+    <li><b data-i18n="help.answer"></b> <span data-i18n="help.answerText"></span></li>
+    <li><b data-i18n="help.again"></b> <span data-i18n="help.againText"></span></li>
+  </ul>
+  <p><a data-href="link.help" data-i18n="help.more"></a></p>
+  <details>
+    <summary data-i18n="help.log"></summary>
+    <pre id="log"></pre>
+  </details>
+</section>
+
+<footer>
+  <nav>
+    <a data-href="link.project" data-i18n="foot.project"></a>
+    <a id="source" href="https://github.com/DIYLAB-DE/TTGO-Radio" data-i18n="foot.source"></a>
+    <a data-href="link.licences" data-i18n="foot.licences"></a>
+  </nav>
+  <p data-i18n="foot.text"></p>
+</footer>
+</main>
+<script type="module" src="start.js"></script>
+</body>
+</html>
